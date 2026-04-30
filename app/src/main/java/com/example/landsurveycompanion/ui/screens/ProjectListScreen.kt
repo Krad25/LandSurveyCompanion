@@ -8,33 +8,48 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.example.landsurveycompanion.data.SurveyDataSource
 import com.example.landsurveycompanion.model.SurveyProject
 
 @Composable
 fun ProjectListScreen(
-    onProjectClick: (Int) -> Unit
+    projects: List<SurveyProject>,
+    onProjectClick: (Int) -> Unit,
+    onDeleteProject: (SurveyProject) -> Unit
 ) {
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(12.dp)
-    ) {
-        items(SurveyDataSource.projects) { project ->
-            ProjectCard(
-                project = project,
-                onClick = { onProjectClick(project.id) }
-            )
+    if (projects.isEmpty()) {
+        Text(
+            text = "No survey projects yet. Tap + to add one.",
+            modifier = Modifier.padding(16.dp),
+            style = MaterialTheme.typography.bodyLarge
+        )
+    } else {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(12.dp)
+        ) {
+            items(
+                items = projects,
+                key = { project -> project.id }
+            ) { project ->
+                ProjectCard(
+                    project = project,
+                    onClick = { onProjectClick(project.id) },
+                    onDeleteClick = { onDeleteProject(project) }
+                )
+            }
         }
     }
 }
@@ -42,7 +57,8 @@ fun ProjectListScreen(
 @Composable
 fun ProjectCard(
     project: SurveyProject,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onDeleteClick: () -> Unit
 ) {
     Card(
         modifier = Modifier
@@ -70,6 +86,16 @@ fun ProjectCard(
                     imageVector = Icons.Default.Map,
                     contentDescription = null
                 )
+            },
+            trailingContent = {
+                IconButton(
+                    onClick = onDeleteClick
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Delete,
+                        contentDescription = "Delete Survey Project"
+                    )
+                }
             }
         )
     }

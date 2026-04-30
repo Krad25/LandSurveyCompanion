@@ -24,6 +24,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -31,17 +32,27 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.example.landsurveycompanion.data.SurveyDataSource
 import com.example.landsurveycompanion.model.SurveyPoint
+import com.example.landsurveycompanion.model.SurveyProject
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun MapPointsScreen(projectId: Int) {
-    val project = SurveyDataSource.projects.firstOrNull { it.id == projectId }
-    val points = SurveyDataSource.surveyPoints.filter { it.projectId == projectId }
+fun MapPointsScreen(
+    projectId: Int,
+    projects: List<SurveyProject>,
+    surveyPoints: List<SurveyPoint>
+) {
+    val project = projects.firstOrNull { it.id == projectId }
+    val points = surveyPoints.filter { it.projectId == projectId }
 
     var showPointList by rememberSaveable { mutableStateOf(false) }
-    var selectedPointId by rememberSaveable { mutableStateOf(points.firstOrNull()?.id ?: 0) }
+    var selectedPointId by rememberSaveable { mutableStateOf(0) }
+
+    LaunchedEffect(points.size, projectId) {
+        if (selectedPointId == 0 || points.none { it.id == selectedPointId }) {
+            selectedPointId = points.firstOrNull()?.id ?: 0
+        }
+    }
 
     val selectedPoint = points.firstOrNull { it.id == selectedPointId }
 
@@ -78,29 +89,42 @@ fun MapPointsScreen(projectId: Int) {
                 style = MaterialTheme.typography.titleMedium
             )
 
-            points.forEachIndexed { index, point ->
-                SurveyMapPoint(
-                    point = point,
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .offset(
-                            x = when (index) {
-                                0 -> (-70).dp
-                                1 -> 65.dp
-                                2 -> (-20).dp
-                                else -> 80.dp
-                            },
-                            y = when (index) {
-                                0 -> (-45).dp
-                                1 -> (-20).dp
-                                2 -> 55.dp
-                                else -> 70.dp
-                            }
-                        ),
-                    onClick = {
-                        selectedPointId = point.id
-                    }
+            if (points.isEmpty()) {
+                Text(
+                    text = "No map points added yet.",
+                    modifier = Modifier.align(Alignment.Center),
+                    style = MaterialTheme.typography.bodyMedium
                 )
+            } else {
+                points.forEachIndexed { index, point ->
+                    SurveyMapPoint(
+                        point = point,
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .offset(
+                                x = when (index % 6) {
+                                    0 -> (-80).dp
+                                    1 -> 70.dp
+                                    2 -> (-25).dp
+                                    3 -> 85.dp
+                                    4 -> (-95).dp
+                                    else -> 20.dp
+                                },
+                                y = when (index % 6) {
+                                    0 -> (-55).dp
+                                    1 -> (-25).dp
+                                    2 -> 55.dp
+                                    3 -> 75.dp
+                                    4 -> 45.dp
+                                    else -> (-90).dp
+                                }
+                            ),
+                        onClick = {
+                            selectedPointId = point.id
+                            showPointList = true
+                        }
+                    )
+                }
             }
         }
 
@@ -113,11 +137,15 @@ fun MapPointsScreen(projectId: Int) {
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(
-                text = if (showPointList) "Hide Point Listing" else "Toggle Point Listing"
+                text = if (showPointList) {
+                    "Hide Point Listing"
+                } else {
+                    "Toggle Point Listing"
+                }
             )
         }
 
-        if (showPointList) {
+        if (showPointList && points.isNotEmpty()) {
             FlowRow(
                 modifier = Modifier
                     .fillMaxWidth()
